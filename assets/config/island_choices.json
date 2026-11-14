@@ -1,0 +1,24 @@
+{
+  "gameId": "island_choices",
+  "version": 1,
+  "base": {
+    "hoursPerDay": 10,
+    "days": 7,
+    "start": { "food": 6, "water": 6, "wood": 0, "shelter": 0 },
+    "rate": { "fish": 2, "water": 3, "wood": 2, "build": 1, "buildWoodCost": 2 },
+    "need": { "food": 6, "water": 6 },
+    "stormProb": 0.25,
+    "stormLoss": 3,
+    "safeShelter": 3,
+    "rainProb": 0.20,
+    "rainWater": 6,
+    "goodCatchProb": 0.10,
+    "goodCatchFood": 4,
+    "maxEventsPerTurn": 1
+  },
+  "difficulty": {
+    "easy":   { "stormProb": 0.15, "rainProb": 0.25, "goodCatchProb": 0.15 },
+    "normal": {},
+    "hard":   { "stormProb": 0.35, "rainProb": 0.15, "goodCatchProb": 0.05, "stormLoss": 4 }
+  }
+}
