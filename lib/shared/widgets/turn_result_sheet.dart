@@ -4,20 +4,27 @@ import '../../core/engine/insight.dart';
 import '../../core/engine/turn_result.dart';
 
 /// The pop-up after each turn: what happened by luck, and what it teaches.
-Future<void> showTurnResultSheet(BuildContext context, TurnResult result, {required String title}) {
+/// [noEventsText] is shown when nothing happened by luck (e.g. "A quiet night").
+Future<void> showTurnResultSheet(
+  BuildContext context,
+  TurnResult result, {
+  required String title,
+  String noEventsText = 'Nothing unexpected happened',
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (context) => _TurnResultSheet(result: result, title: title),
+    builder: (context) => _TurnResultSheet(result: result, title: title, noEventsText: noEventsText),
   );
 }
 
 class _TurnResultSheet extends StatelessWidget {
-  const _TurnResultSheet({required this.result, required this.title});
+  const _TurnResultSheet({required this.result, required this.title, required this.noEventsText});
 
   final TurnResult result;
   final String title;
+  final String noEventsText;
 
   static IconData _icon(InsightKind k) => switch (k) {
     InsightKind.info => Icons.info_outline,
@@ -40,10 +47,10 @@ class _TurnResultSheet extends StatelessWidget {
             Text(title, style: text.titleLarge),
             const SizedBox(height: 12),
             if (result.events.isEmpty)
-              const ListTile(
+              ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.nights_stay_outlined),
-                title: Text('A quiet night'),
+                leading: const Icon(Icons.check_circle_outline),
+                title: Text(noEventsText),
               ),
             for (final e in result.events)
               Card(

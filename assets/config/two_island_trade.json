@@ -1,0 +1,16 @@
+{
+  "gameId": "two_island_trade",
+  "version": 1,
+  "base": {
+    "islandA": { "name": "Big Island", "fishPerHour": 6, "coconutsPerHour": 3, "hours": 8 },
+    "islandB": { "name": "Small Island", "fishPerHour": 1, "coconutsPerHour": 2, "hours": 8 },
+    "maxTradeTries": 2,
+    "showHints": true
+  },
+  "difficulty": {
+    "easy":   { "maxTradeTries": 3, "showHints": true },
+    "normal": {},
+    "hard":   { "maxTradeTries": 1, "showHints": false }
+  },
+  "events": []
+}

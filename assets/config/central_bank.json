@@ -1,0 +1,59 @@
+{
+  "gameId": "central_bank",
+  "version": 1,
+  "base": {
+    "targetInflation": 4.0,
+    "neutralRealRate": 1.5,
+    "persistence": 0.75,
+    "rateSensitivity": 0.4,
+    "phillipsSlope": 0.25,
+    "okun": 0.5,
+    "naturalUnemployment": 6.0,
+    "potentialGrowth": 6.0,
+    "outputGapLimit": 6.0,
+    "start": { "inflation": 6.5, "outputGap": 1.0, "rate": 6.0, "unemployment": 5.5 },
+    "quarters": 12,
+    "rate": { "min": 0, "max": 15, "step": 0.25 },
+    "crisis": { "inflation": 12, "unemployment": 10 },
+    "win": { "bandLow": 2, "bandHigh": 6, "lastQuarters": 4, "maxUnemployment": 9 },
+    "warn": { "inflation": 10, "unemployment": 8 },
+    "score": {
+      "start": 100,
+      "inflationWeight": 1.25,
+      "unemploymentWeight": 3,
+      "unemploymentPenaltyFrom": 7
+    },
+    "shockProbability": 0.3
+  },
+  "difficulty": {
+    "easy":   { "shockProbability": 0.15 },
+    "normal": {},
+    "hard":   { "shockProbability": 0.45, "start": { "inflation": 7.5 } }
+  },
+  "events": [
+    {
+      "id": "oil_spike",
+      "title": "Oil price spike",
+      "description": "Fuel got expensive, so transport and many other prices rose. Inflation +1.0.",
+      "effect": { "inflation": 1.0 }
+    },
+    {
+      "id": "good_monsoon",
+      "title": "Good monsoon",
+      "description": "A big harvest made food cheaper. Inflation −0.7.",
+      "effect": { "inflation": -0.7 }
+    },
+    {
+      "id": "global_slowdown",
+      "title": "Global slowdown",
+      "description": "Other countries bought fewer of our exports, so the economy slowed. Output gap −1.0.",
+      "effect": { "outputGap": -1.0 }
+    },
+    {
+      "id": "investment_boom",
+      "title": "Investment boom",
+      "description": "Companies built lots of new factories, so the economy sped up. Output gap +0.8.",
+      "effect": { "outputGap": 0.8 }
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/engine/game_config.dart';
+import '../../shared/application/rewards_controller.dart';
 
 /// Name, difficulty, reset data and about.
 class SettingsScreen extends ConsumerWidget {
@@ -38,7 +40,7 @@ class SettingsScreen extends ConsumerWidget {
         icon: const Icon(Icons.warning_amber),
         title: const Text('Delete all game history?'),
         content: const Text(
-          'Every saved game and score on this phone will be deleted. '
+          'Every saved game, score, coin and badge on this phone will be deleted. '
           'Export your data from Data Detective first if you want to keep it.',
         ),
         actions: [
@@ -49,19 +51,65 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (ok != true) return;
     await ref.read(sessionRepositoryProvider).clearAll();
+    await ref.read(walletProvider.notifier).reset();
     ref.invalidate(progressProvider);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Game history deleted')));
     }
   }
 
+  Future<void> _logOut(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('Your coins and badges are saved in your account. Log in again to get them back.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Log out')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await ref.read(accountProvider.notifier).signOut();
+    if (context.mounted) context.go('/login');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final user = ref.watch(accountProvider);
+    final online = ref.watch(authServiceProvider).isConfigured;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
+          // Account: who is signed in, or an invitation for guests to sign up.
+          if (user != null) ...[
+            ListTile(
+              leading: const Icon(Icons.account_circle),
+              title: const Text('Account'),
+              subtitle: Text('${user.email}\nCoins and badges are backed up online.'),
+              isThreeLine: true,
+            ),
+            ListTile(
+              leading: const Icon(Icons.logout),
+              title: const Text('Log out'),
+              onTap: () => _logOut(context, ref),
+            ),
+          ] else
+            ListTile(
+              leading: const Icon(Icons.cloud_upload_outlined),
+              title: const Text('Playing as a guest'),
+              subtitle: Text(
+                online
+                    ? 'Sign up or log in to back up your coins and join the leaderboard.'
+                    : 'Online accounts are off in this build.',
+              ),
+              trailing: online ? const Icon(Icons.chevron_right) : null,
+              onTap: online ? () => context.push('/login') : null,
+            ),
+          const Divider(),
           ListTile(
             leading: const Icon(Icons.person),
             title: const Text('Nickname'),
@@ -103,7 +151,8 @@ class SettingsScreen extends ConsumerWidget {
                 'Economics learning games.\n'
                 'Game design: Purvansh Gupta\n'
                 'Mentor & lead developer: Sachin Kumar\n\n'
-                'Works offline. Your data never leaves this phone.',
+                'Works offline. Guests\' data never leaves this phone. With an account, '
+                'your nickname, coins, badges and game scores are backed up to the cloud.',
               ),
             ],
           ),

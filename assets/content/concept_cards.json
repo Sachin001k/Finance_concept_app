@@ -1,0 +1,52 @@
+{
+  "island_choices": {
+    "goal": "Survive 7 days. You lose if food or water drops below 0.",
+    "cards": [
+      { "icon": "island", "title": "Shipwrecked!", "body": "You have washed up on an island. Each day you have only 10 hours to fish, collect water, gather wood or build a shelter." },
+      { "icon": "clock", "title": "Scarcity", "body": "You can't do everything. Time is scarce: there is less of it than the things you want to do with it. Every economy faces scarcity." },
+      { "icon": "scale", "title": "Opportunity cost", "body": "An hour spent fishing is an hour NOT spent collecting water. What you give up is the opportunity cost of your choice." },
+      { "icon": "shield", "title": "Investing", "body": "Building a shelter gives you nothing to eat today, but it protects you from storms later. Giving up something now for a gain later is investing." },
+      { "icon": "trophy", "title": "How to win", "body": "Every night you eat 6 food and drink 6 water. Survive all 7 days to be rescued. Finish with more supplies and a stronger shelter for a higher score." }
+    ]
+  },
+  "market_day": {
+    "goal": "Keep your average balance score at 80 or more over 8 rounds.",
+    "cards": [
+      { "icon": "market", "title": "Market day", "body": "You run the village fruit market. Each round you set one price for everyone, buyers and sellers." },
+      { "icon": "down", "title": "Demand", "body": "When the price is high, buyers want less. When it is low, they want more. This is the law of demand." },
+      { "icon": "up", "title": "Supply", "body": "When the price is high, sellers bring more fruit to sell. When it is low, they bring less. This is the law of supply." },
+      { "icon": "scale", "title": "Equilibrium", "body": "At one special price, the amount buyers want equals the amount sellers bring. No shortage, no waste. That is the equilibrium price." },
+      { "icon": "bolt", "title": "Shocks", "body": "A festival or a bad harvest can shift the curves. When that happens, the equilibrium price moves. Watch the news and adjust!" }
+    ]
+  },
+  "startup_stall": {
+    "goal": "Survive 15 days and finish with more than ₹500. Run out of rent money and you go bankrupt.",
+    "cards": [
+      { "icon": "stall", "title": "Your first business", "body": "You open a lemonade stall with ₹500. Each day you choose a price and how many cups to make." },
+      { "icon": "home", "title": "Fixed costs", "body": "Rent is ₹200 a day whether you sell 0 cups or 100. Costs that don't change with how much you make are fixed costs." },
+      { "icon": "cup", "title": "Variable costs", "body": "Each cup needs ₹15 of ingredients. Make more cups and this cost grows. Unsold cups are wasted money." },
+      { "icon": "scale", "title": "Break-even", "body": "Break-even is the number of cups you must sell just to cover your costs. Every cup after that is profit." },
+      { "icon": "weather", "title": "Uncertainty", "body": "Sunny days bring more customers, rainy days fewer. The forecast helps, but it is not always right. Plan for risk!" }
+    ]
+  },
+  "two_island_trade": {
+    "goal": "Make BOTH islands better off than when they worked alone.",
+    "cards": [
+      { "icon": "trade", "title": "Two islands", "body": "Big Island is better at catching fish AND picking coconuts. Small Island is slower at both. Can trade still help them?" },
+      { "icon": "medal", "title": "Absolute advantage", "body": "Being able to make more of something with the same time is absolute advantage. Big Island has it in both goods." },
+      { "icon": "scale", "title": "Comparative advantage", "body": "What matters is what you give up. Small Island gives up less to pick coconuts. That is comparative advantage." },
+      { "icon": "handshake", "title": "Gains from trade", "body": "If each island specialises in what it gives up least for, then trades, both can end up with more than they could make alone." },
+      { "icon": "steps", "title": "Four steps", "body": "1. Work alone. 2. Specialise. 3. Agree a trade. 4. Review: did both islands beat their 'alone' bundle?" }
+    ]
+  },
+  "central_bank": {
+    "goal": "Keep inflation between 2% and 6% in the last year without unemployment passing 9%. Inflation above 12% or unemployment above 10% is a crisis.",
+    "cards": [
+      { "icon": "bank", "title": "You are the central bank", "body": "Every quarter you set the interest rate for the whole country. Your job: keep prices stable without hurting jobs." },
+      { "icon": "up", "title": "Inflation", "body": "Inflation is how fast prices rise. A little (around 4%) is normal. Too much and people's money buys less every month." },
+      { "icon": "percent", "title": "Interest rates", "body": "Raise the rate and borrowing gets expensive: people spend less, and inflation cools. Cut the rate and spending, jobs and prices pick up." },
+      { "icon": "work", "title": "The trade-off", "body": "Cooling inflation too hard slows the economy and raises unemployment. Good policy balances both." },
+      { "icon": "thermostat", "title": "A thermostat with a delay", "body": "Your rate takes a quarter to work. Overreacting causes overshoot. Make steady moves and watch the trend." }
+    ]
+  }
+}

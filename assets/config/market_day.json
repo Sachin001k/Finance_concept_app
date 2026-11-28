@@ -1,0 +1,54 @@
+{
+  "gameId": "market_day",
+  "version": 1,
+  "base": {
+    "rounds": 8,
+    "demandA": 100,
+    "demandB": 2,
+    "supplyC": 10,
+    "supplyD": 1,
+    "minPrice": 5,
+    "maxPrice": 60,
+    "startPrice": 20,
+    "winAvgBalance": 80,
+    "shockStartRound": 3,
+    "shockProbability": 0.35,
+    "showCurves": true,
+    "showPreview": true
+  },
+  "difficulty": {
+    "easy":   { "showCurves": true,  "showPreview": true,  "shockProbability": 0.2 },
+    "normal": { "showCurves": true,  "showPreview": true,  "shockProbability": 0.35 },
+    "hard":   { "showCurves": false, "showPreview": false, "shockProbability": 0.5 }
+  },
+  "events": [
+    {
+      "id": "festival",
+      "title": "Festival in town!",
+      "description": "Crowds arrive for the festival: buyers want 30 more kilos at every price.",
+      "weight": 1,
+      "effect": { "demandA": 30 }
+    },
+    {
+      "id": "bad_harvest",
+      "title": "Bad harvest",
+      "description": "Heavy rain spoiled the crop: sellers bring 15 fewer kilos at every price.",
+      "weight": 1,
+      "effect": { "supplyC": -15 }
+    },
+    {
+      "id": "new_sellers",
+      "title": "New sellers arrive",
+      "description": "Farmers from the next village set up stalls: 15 more kilos at every price.",
+      "weight": 1,
+      "effect": { "supplyC": 15 }
+    },
+    {
+      "id": "cheap_rumour",
+      "title": "Rumour of cheaper fruit",
+      "description": "People heard fruit is cheaper elsewhere: buyers want 20 fewer kilos at every price.",
+      "weight": 1,
+      "effect": { "demandA": -20 }
+    }
+  ]
+}

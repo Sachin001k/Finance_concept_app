@@ -15,6 +15,9 @@ class AppTheme {
   static const Color win = Color(0xFF15803D);
   static const Color lose = Color(0xFFB91C1C);
 
+  /// Gold for coins and rewards.
+  static const Color coin = Color(0xFFF59E0B);
+
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 

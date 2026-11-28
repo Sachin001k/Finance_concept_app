@@ -42,6 +42,18 @@ _Last updated: 14 Nov 2026_
 
 ---
 
+## 1c. Decision update (28 Nov 2026): optional Supabase accounts
+
+**Decision: add log in / sign up with Supabase, with "Play as guest" kept.** This replaces the "no Supabase" part of §1b.
+
+- The phone stays the main copy: every game is saved to SQLite first. Signed-in players also get their profile (nickname, coins, XP, streak, badges) and finished sessions copied to Supabase, plus a leaderboard (nicknames and XP only).
+- Guests never touch the network, so the privacy point in §1b still holds for anyone who doesn't sign up.
+- Builds without Supabase keys show only guest play.
+- Schema and row-level security: `supabase/schema.sql`. Keys: `env.json` (git-ignored).
+- **Before giving accounts to minors:** add a short privacy notice and get parental consent. Coin totals are written by the app, so a determined user could edit their own; that's fine for a learning leaderboard but not for anything with real prizes.
+
+---
+
 ## 2. Schedule
 
 The dates in DESIGN.md §9.1 started on 31 Oct. Today is 14 Nov and the repo is still empty, so the schedule moves back by three weeks. Proposed Saturdays:

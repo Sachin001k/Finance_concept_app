@@ -74,9 +74,12 @@ class EconLineChart extends StatelessWidget {
                     color: series[i].role == SeriesRole.target ? scheme.outline : colors[i % colors.length],
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    series[i].role == SeriesRole.target ? '${series[i].label} (target)' : series[i].label,
-                    style: text.labelSmall,
+                  // Flexible lets long labels wrap instead of overflowing with large system fonts.
+                  Flexible(
+                    child: Text(
+                      series[i].role == SeriesRole.target ? '${series[i].label} (target)' : series[i].label,
+                      style: text.labelSmall,
+                    ),
                   ),
                 ],
               ),

@@ -34,6 +34,13 @@ abstract class EconGame<S extends GameState, A extends PlayerAction> {
   /// Chart data for the play and results screens.
   List<ChartSeries> charts(List<S> history);
 
+  /// Same as [charts], for shared code (like the Results screen) that only
+  /// knows the history as a list of plain [GameState]s. Inside this class `S`
+  /// is the game's real state type, so `cast<S>()` gives [charts] the list
+  /// type it expects. (Passing a `List<GameState>` straight to [charts] would
+  /// crash with a type error.)
+  List<ChartSeries> chartsFor(List<GameState> history) => charts(history.cast<S>());
+
   /// What gets stored in the `turns.state_json` column.
   Map<String, dynamic> toLog(S state);
 }

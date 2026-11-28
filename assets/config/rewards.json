@@ -1,0 +1,16 @@
+{
+  "gameId": "rewards",
+  "version": 1,
+  "base": {
+    "finishCoins": 10,
+    "winCoins": 25,
+    "scorePerCoin": 5,
+    "maxScoreCoins": 20,
+    "firstWinCoins": 50,
+    "multiplier": { "easy": 1.0, "normal": 1.25, "hard": 1.5 },
+    "daily": { "baseCoins": 5, "maxStreakDays": 7 },
+    "level": { "baseXp": 100, "stepXp": 50 }
+  },
+  "difficulty": { "easy": {}, "normal": {}, "hard": {} },
+  "events": []
+}

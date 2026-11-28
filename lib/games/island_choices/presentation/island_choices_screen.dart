@@ -48,7 +48,7 @@ class _IslandChoicesScreenState extends ConsumerState<IslandChoicesScreen> {
     final after = ref.read(gameControllerProvider);
     // Invalid move (snackbar already shown) or game over (Results takes over).
     if (!mounted || after == null || after.isOver || after.history.length == before) return;
-    await showTurnResultSheet(context, after.lastResult!, title: 'End of day $day');
+    await showTurnResultSheet(context, after.lastResult!, title: 'End of day $day', noEventsText: 'A quiet night');
   }
 
   @override
@@ -67,10 +67,7 @@ class _IslandChoicesScreenState extends ConsumerState<IslandChoicesScreen> {
     final maxBuild = IslandChoicesGame.maxBuildHours(s, _hours[Activity.gatherWood]!);
 
     final history = controller.history.whereType<IslandState>().toList();
-    final supplies = const IslandChoicesGame()
-        .charts(history)
-        .where((c) => c.id == 'food' || c.id == 'water')
-        .toList();
+    final supplies = const IslandChoicesGame().charts(history).where((c) => c.id == 'food' || c.id == 'water').toList();
 
     return GameScaffold(
       title: 'Island Choices',
@@ -83,6 +80,8 @@ class _IslandChoicesScreenState extends ConsumerState<IslandChoicesScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _GoalBanner(day: s.day, days: r.days, danger: s.food < r.needFood || s.water < r.needWater),
+          const SizedBox(height: 12),
           Row(
             children: [
               _Supply(icon: Icons.set_meal, label: 'Food', value: s.food, need: r.needFood),
@@ -132,17 +131,94 @@ class _IslandChoicesScreenState extends ConsumerState<IslandChoicesScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          _TonightPreview(
-            food: foodTonight,
-            water: waterTonight,
-            needFood: r.needFood,
-            needWater: r.needWater,
-          ),
+          _TonightPreview(food: foodTonight, water: waterTonight, needFood: r.needFood, needWater: r.needWater),
           if (supplies.isNotEmpty && history.length > 1) ...[
             const SizedBox(height: 24),
             EconLineChart(series: supplies, title: 'Your supplies by day', height: 160),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Always shows how to win and lose: a row of days (✓ survived, ★ today,
+/// ○ still to come) and the lose rule, in red when supplies are low.
+class _GoalBanner extends StatelessWidget {
+  const _GoalBanner({required this.day, required this.days, required this.danger});
+
+  final int day;
+  final int days;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final fg = danger ? scheme.onErrorContainer : scheme.onTertiaryContainer;
+    return Card(
+      color: danger ? scheme.errorContainer : scheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.flag, color: fg),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Goal: survive $days days until the rescue ship arrives',
+                    style: text.titleSmall?.copyWith(color: fg),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Semantics(
+              label: 'Day $day of $days. ${day - 1} days survived.',
+              child: Row(
+                children: [
+                  for (var d = 1; d <= days; d++)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 400),
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: d < day ? scheme.primary : (d == day ? scheme.tertiary : fg.withValues(alpha: 0.15)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            d < day ? Icons.check : (d == day ? Icons.star : (d == days ? Icons.sailing : null)),
+                            size: 16,
+                            color: d < day ? scheme.onPrimary : (d == day ? scheme.onTertiary : fg),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(danger ? Icons.warning_amber : Icons.info_outline, size: 18, color: fg),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    danger
+                        ? 'Danger: you don\'t have enough for tonight yet. If food or water drops below 0, you lose!'
+                        : 'You lose if food or water ever drops below 0.',
+                    style: text.bodySmall?.copyWith(color: fg),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -183,12 +259,7 @@ class _Supply extends StatelessWidget {
 
 /// "After dinner tonight you'll have …", warning if the plan runs out.
 class _TonightPreview extends StatelessWidget {
-  const _TonightPreview({
-    required this.food,
-    required this.water,
-    required this.needFood,
-    required this.needWater,
-  });
+  const _TonightPreview({required this.food, required this.water, required this.needFood, required this.needWater});
 
   final int food;
   final int water;
@@ -207,9 +278,7 @@ class _TonightPreview extends StatelessWidget {
           color: danger ? scheme.onErrorContainer : scheme.onSecondaryContainer,
         ),
         title: Text(
-          danger
-              ? 'This plan runs out tonight!'
-              : 'After eating $needFood food and drinking $needWater water',
+          danger ? 'This plan runs out tonight!' : 'After eating $needFood food and drinking $needWater water',
           style: TextStyle(color: danger ? scheme.onErrorContainer : scheme.onSecondaryContainer),
         ),
         subtitle: Text(

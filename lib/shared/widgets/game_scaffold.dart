@@ -60,12 +60,17 @@ class GameScaffold extends ConsumerWidget {
             icon: const Icon(Icons.close),
             onPressed: () => _confirmQuit(context, ref),
           ),
-          title: Text(title),
+          title: Text(title, overflow: TextOverflow.ellipsis),
           actions: [
             if (turnLabel != null)
               Padding(
                 padding: const EdgeInsets.only(right: 16),
-                child: Center(child: Text(turnLabel!, style: Theme.of(context).textTheme.labelLarge)),
+                child: Center(
+                  child: Chip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(turnLabel!, style: Theme.of(context).textTheme.labelLarge, maxLines: 1),
+                  ),
+                ),
               ),
           ],
         ),
