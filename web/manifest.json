@@ -1,6 +1,6 @@
 {
-    "name": "econplay",
-    "short_name": "econplay",
+    "name": "EconPlay",
+    "short_name": "EconPlay",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

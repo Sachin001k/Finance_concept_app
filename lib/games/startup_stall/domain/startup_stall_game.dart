@@ -4,6 +4,7 @@ import '../../../core/engine/game_config.dart';
 import '../../../core/engine/game_info.dart';
 import '../../../core/engine/game_outcome.dart';
 import '../../../core/engine/insight.dart';
+import '../../../core/engine/play_review.dart';
 import '../../../core/engine/turn_result.dart';
 import '../../../core/engine/validation_result.dart';
 import '../../../core/events/game_event.dart';
@@ -15,6 +16,7 @@ import 'stall_action.dart';
 import 'stall_demand.dart';
 import 'stall_rules.dart';
 import 'stall_state.dart';
+import 'stall_review.dart';
 
 /// Money as the player sees it: ₹ and no decimals (e.g. ₹360, −₹40).
 /// (The app's `formatRupees` lives in a Flutter file, which domain code
@@ -403,6 +405,10 @@ class StartupStallGame extends EconGame<StallState, StallAction> {
       ),
     ];
   }
+
+  /// The "optimized answer" shown after the game (see [StallReviewer]).
+  @override
+  PlayReview review(List<StallState> history) => const StallReviewer().review(history);
 
   @override
   Map<String, dynamic> toLog(StallState s) => {

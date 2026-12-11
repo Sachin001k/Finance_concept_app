@@ -37,12 +37,18 @@ class _TurnResultSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    // Keep the Continue button above the phone's gesture bar / nav buttons.
+    // A bottom sheet draws behind the system bar on edge-to-edge Android, so
+    // we add the bar's height (plus a little gap) to the bottom padding.
+    final media = MediaQuery.of(context);
+    final bottomBar = [media.viewPadding.bottom, media.systemGestureInsets.bottom].reduce((a, b) => a > b ? a : b);
     return SafeArea(
+      bottom: false,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
         child: ListView(
           shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomBar),
           children: [
             Text(title, style: text.titleLarge),
             const SizedBox(height: 12),

@@ -23,7 +23,7 @@ class ComingSoonScreen extends StatelessWidget {
             children: [
               const Icon(Icons.construction, size: 48),
               const SizedBox(height: 12),
-              Text('Coming in sprint $sprint', style: text.titleMedium),
+              Text('Coming soon', style: text.titleMedium),
               if (child != null) ...[const SizedBox(height: 24), child!],
             ],
           ),

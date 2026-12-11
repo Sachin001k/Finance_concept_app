@@ -6,6 +6,7 @@ import '../../../core/engine/game_config.dart';
 import '../../../core/engine/game_info.dart';
 import '../../../core/engine/game_outcome.dart';
 import '../../../core/engine/insight.dart';
+import '../../../core/engine/play_review.dart';
 import '../../../core/engine/turn_result.dart';
 import '../../../core/engine/validation_result.dart';
 import '../../../core/random/random_source.dart';
@@ -14,6 +15,7 @@ import 'economy_model.dart';
 import 'economy_params.dart';
 import 'economy_state.dart';
 import 'shock.dart';
+import 'central_bank_review.dart';
 
 /// Game 5 — Central Bank Challenge: you run the central bank for 12 quarters
 /// (3 years) and set the interest rate to keep inflation near 4%.
@@ -333,6 +335,10 @@ class CentralBankGame extends EconGame<EconomyState, CentralBankAction> {
       ChartSeries(id: 'growth', label: 'Growth', group: 'Growth (%)', points: line((s) => s.growth)),
     ];
   }
+
+  /// The "optimized answer" shown after the game (see [CentralBankReviewer]).
+  @override
+  PlayReview review(List<EconomyState> history) => const CentralBankReviewer().review(history);
 
   @override
   Map<String, dynamic> toLog(EconomyState s) => {

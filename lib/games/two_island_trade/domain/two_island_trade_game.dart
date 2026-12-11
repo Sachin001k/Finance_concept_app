@@ -6,6 +6,7 @@ import '../../../core/engine/game_config.dart';
 import '../../../core/engine/game_info.dart';
 import '../../../core/engine/game_outcome.dart';
 import '../../../core/engine/insight.dart';
+import '../../../core/engine/play_review.dart';
 import '../../../core/engine/turn_result.dart';
 import '../../../core/engine/validation_result.dart';
 import '../../../core/random/random_source.dart';
@@ -16,6 +17,7 @@ import 'trade_deal.dart';
 import 'trade_phase.dart';
 import 'trade_rules.dart';
 import 'trade_state.dart';
+import 'trade_review.dart';
 
 /// Game 4 — Two-Island Trade (DESIGN.md §7.4).
 ///
@@ -337,6 +339,10 @@ class TwoIslandTradeGame extends EconGame<TradeState, TradeAction> {
       ],
     ];
   }
+
+  /// The "optimized answer" shown after the game (see [TradeReviewer]).
+  @override
+  PlayReview review(List<TradeState> history) => const TradeReviewer().review(history);
 
   @override
   Map<String, dynamic> toLog(TradeState s) => {

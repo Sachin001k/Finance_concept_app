@@ -6,7 +6,9 @@
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
-      "toolArgs": ["--dart-define-from-file=env.json"]
+      "toolArgs": [
+        "--dart-define-from-file=env.json"
+      ]
     },
     {
       "name": "EconPlay (Pixel 8 emulator)",
@@ -14,7 +16,19 @@
       "type": "dart",
       "program": "lib/main.dart",
       "deviceId": "emulator-5554",
-      "toolArgs": ["--dart-define-from-file=env.json"]
+      "toolArgs": [
+        "--dart-define-from-file=env.json"
+      ]
+    },
+    {
+      "name": "EconPlay (Chrome browser)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--dart-define-from-file=env.json"
+      ]
     },
     {
       "name": "EconPlay (profile)",
@@ -22,7 +36,9 @@
       "type": "dart",
       "program": "lib/main.dart",
       "flutterMode": "profile",
-      "toolArgs": ["--dart-define-from-file=env.json"]
+      "toolArgs": [
+        "--dart-define-from-file=env.json"
+      ]
     }
   ]
 }

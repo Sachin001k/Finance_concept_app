@@ -10,6 +10,7 @@ import '../features/intro/concept_intro_screen.dart';
 import '../features/placeholder/coming_soon_screen.dart';
 import '../features/play/game_play_host.dart';
 import '../features/results/results_screen.dart';
+import '../features/results/review_screen.dart';
 import '../features/rewards/badges_screen.dart';
 import '../features/rewards/leaderboard_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -42,10 +43,20 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     // First run (or after logging out): start at Log in, where the player can
     // also choose to play as a guest (→ Welcome, to pick a nickname).
+    // A build without Supabase keys has no accounts, so it skips the account
+    // pages and goes straight to Welcome.
     redirect: (context, state) {
       final onboarded = ref.read(settingsProvider).onboarded;
+      final online = ref.read(authServiceProvider).isConfigured;
+      final where = state.matchedLocation;
+      if (!online) {
+        const accountPages = {'/login', '/signup', '/leaderboard'};
+        if (!onboarded && where != '/welcome') return '/welcome';
+        if (onboarded && accountPages.contains(where)) return '/';
+        return null;
+      }
       const open = {'/login', '/signup', '/welcome'};
-      if (!onboarded && !open.contains(state.matchedLocation)) return '/login';
+      if (!onboarded && !open.contains(where)) return '/login';
       return null;
     },
     routes: [
@@ -77,6 +88,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           // A new key each visit, so "Play again" always starts a fresh session.
           return GamePlayHost(key: UniqueKey(), entry: entry, builder: builder);
         },
+      ),
+      // The optimized answer of the game's last finished session (from Home).
+      GoRoute(
+        path: '/game/:gameId/review',
+        builder: (_, state) => ReviewScreen(gameId: state.pathParameters['gameId']!),
       ),
       GoRoute(
         path: '/game/:gameId/results/:sessionId',

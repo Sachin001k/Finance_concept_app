@@ -4,6 +4,7 @@ import 'package:econplay/core/engine/game_config.dart';
 import 'package:econplay/core/engine/game_info.dart';
 import 'package:econplay/core/engine/game_outcome.dart';
 import 'package:econplay/core/engine/game_state.dart';
+import 'package:econplay/core/engine/play_review.dart';
 import 'package:econplay/core/engine/turn_result.dart';
 import 'package:econplay/core/engine/validation_result.dart';
 import 'package:econplay/core/random/random_source.dart';
@@ -74,6 +75,18 @@ class CounterGame extends EconGame<CounterState, AddAction> {
     score: state.total.toDouble(),
     summary: 'Total ${state.total}',
     learningLine: 'Counting!',
+  );
+
+  @override
+  PlayReview review(List<CounterState> history) => PlayReview(
+    gameId: 'counter',
+    yourScore: history.last.total.toDouble(),
+    bestScore: (history.last.maxTurns * 3).toDouble(),
+    howBestWasFound: 'Add 3 every turn.',
+    bestPlan: 'Add 3 every turn.',
+    steps: const [],
+    tips: const [],
+    lesson: '',
   );
 
   @override

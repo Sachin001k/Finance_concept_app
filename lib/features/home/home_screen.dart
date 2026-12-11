@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../core/rewards/achievement.dart';
 import '../../core/rewards/reward_engine.dart';
 import '../../data/models/session_record.dart';
+import '../../data/repositories/review_repository.dart';
+import '../../shared/application/review_controller.dart';
 import '../../shared/application/rewards_controller.dart';
 import '../../shared/widgets/game_icons.dart';
 import '../../shared/widgets/reward_widgets.dart';
@@ -13,6 +16,17 @@ import 'planned_games.dart';
 
 /// The game grid with the player's rewards on top: level, coins, streak,
 /// daily bonus and badges.
+/// True for a moment after a game card is tapped, so a quick double tap
+/// doesn't open the same game twice.
+bool _opening = false;
+
+void _openOnce(void Function() open) {
+  if (_opening) return;
+  _opening = true;
+  open();
+  Future<void>.delayed(const Duration(milliseconds: 600), () => _opening = false);
+}
+
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -23,6 +37,7 @@ class HomeScreen extends ConsumerWidget {
     final progress = ref.watch(progressProvider).value ?? const <String, GameProgress>{};
     final wallet = ref.watch(walletProvider);
     final user = ref.watch(accountProvider);
+    final reviews = ref.watch(savedReviewsProvider);
     final text = Theme.of(context).textTheme;
     final name = settings.playerName.isEmpty ? 'there' : settings.playerName;
 
@@ -31,11 +46,7 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('EconPlay'),
         actions: [
           CoinPill(coins: wallet.coins, onTap: () => context.push('/badges')),
-          IconButton(
-            tooltip: 'Data Detective',
-            icon: const Icon(Icons.insights),
-            onPressed: () => context.push('/data'),
-          ),
+          // Data Detective (/data) is hidden until its sprint (S5) is built.
           IconButton(
             tooltip: 'Glossary',
             icon: const Icon(Icons.menu_book),
@@ -63,7 +74,8 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            // + the navigation bar's height, so the last card isn't hidden behind it.
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.paddingOf(context).bottom),
             sliver: SliverList.separated(
               itemCount: plannedGames.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -74,7 +86,9 @@ class HomeScreen extends ConsumerWidget {
                   planned: planned,
                   playable: playable,
                   progress: progress[planned.id],
-                  onTap: playable ? () => context.push('/game/${planned.id}/intro') : null,
+                  review: reviews[planned.id],
+                  onTap: playable ? () => _openOnce(() => context.push('/game/${planned.id}/intro')) : null,
+                  onReview: () => _openOnce(() => context.push('/game/${planned.id}/review')),
                 );
               },
             ),
@@ -96,6 +110,8 @@ class _PlayerCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wallet = ref.watch(walletProvider);
     final rules = ref.watch(rewardRulesProvider);
+    // The leaderboard needs online accounts (Supabase); hide it when they're off.
+    final online = ref.watch(authServiceProvider).isConfigured;
     final level = rules.levelOf(wallet.xp);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
@@ -173,8 +189,10 @@ class _PlayerCard extends ConsumerWidget {
                 label: 'Badges ${wallet.achievements.length}/${allAchievements.length}',
                 onTap: () => context.push('/badges'),
               ),
-              const SizedBox(width: 8),
-              _CardButton(icon: Icons.leaderboard, label: 'Leaderboard', onTap: () => context.push('/leaderboard')),
+              if (online) ...[
+                const SizedBox(width: 8),
+                _CardButton(icon: Icons.leaderboard, label: 'Leaderboard', onTap: () => context.push('/leaderboard')),
+              ],
             ],
           ),
         ],
@@ -346,12 +364,23 @@ void _showRewardSnack(BuildContext context, RewardResult r) {
 }
 
 class _GameCard extends StatelessWidget {
-  const _GameCard({required this.planned, required this.playable, this.progress, this.onTap});
+  const _GameCard({
+    required this.planned,
+    required this.playable,
+    this.progress,
+    this.review,
+    this.onTap,
+    this.onReview,
+  });
 
   final PlannedGame planned;
   final bool playable;
   final GameProgress? progress;
+
+  /// The saved optimized answer (null until the game has been finished once).
+  final SavedReview? review;
   final VoidCallback? onTap;
+  final VoidCallback? onReview;
 
   @override
   Widget build(BuildContext context) {
@@ -406,9 +435,25 @@ class _GameCard extends StatelessWidget {
                                   const _Pill(icon: Icons.emoji_events, label: 'Won')
                                 else
                                   const _Pill(icon: Icons.card_giftcard, label: 'First-win bonus'),
+                                if (review != null)
+                                  _Pill(
+                                    icon: Icons.auto_awesome,
+                                    label: '${formatPercent(review!.bestOptimality)} optimal',
+                                  ),
                               ]
                             : [const _Pill(icon: Icons.lock_clock, label: 'Coming soon')],
                       ),
+                      // Only after the game has been played once.
+                      if (playable && review != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                            onPressed: onReview,
+                            icon: const Icon(Icons.lightbulb_outline, size: 18),
+                            label: const Text('See the optimized answer'),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -440,7 +485,14 @@ class _Pill extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: scheme.onSecondaryContainer),
           const SizedBox(width: 4),
-          Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSecondaryContainer)),
+          // Flexible + ellipsis: a long label shrinks instead of overflowing a narrow card.
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSecondaryContainer),
+            ),
+          ),
         ],
       ),
     );

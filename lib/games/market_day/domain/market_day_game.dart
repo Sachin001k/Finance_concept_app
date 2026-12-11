@@ -6,6 +6,7 @@ import '../../../core/engine/game_config.dart';
 import '../../../core/engine/game_info.dart';
 import '../../../core/engine/game_outcome.dart';
 import '../../../core/engine/insight.dart';
+import '../../../core/engine/play_review.dart';
 import '../../../core/engine/turn_result.dart';
 import '../../../core/engine/validation_result.dart';
 import '../../../core/events/game_event.dart';
@@ -14,6 +15,7 @@ import 'market_action.dart';
 import 'market_rules.dart';
 import 'market_shock.dart';
 import 'market_state.dart';
+import 'market_review.dart';
 
 /// Game 2 — Market Day: set the fruit price each round so that what buyers
 /// want matches what sellers bring.
@@ -291,6 +293,10 @@ class MarketDayGame extends EconGame<MarketState, MarketAction> {
       ),
     ];
   }
+
+  /// The "optimized answer" shown after the game (see [MarketReviewer]).
+  @override
+  PlayReview review(List<MarketState> history) => const MarketReviewer().review(history);
 
   @override
   Map<String, dynamic> toLog(MarketState s) {

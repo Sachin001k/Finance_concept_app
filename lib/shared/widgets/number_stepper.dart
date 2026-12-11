@@ -46,9 +46,9 @@ class NumberStepper extends StatelessWidget {
             onPressed: value > min ? () => onChanged(value - 1) : null,
             icon: const Icon(Icons.remove),
           ),
-          SizedBox(
-            width: 40,
-            child: Text('$value', textAlign: TextAlign.center, style: text.titleLarge),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 40),
+            child: Text('$value', textAlign: TextAlign.center, style: text.titleLarge, maxLines: 1, softWrap: false),
           ),
           IconButton.filledTonal(
             tooltip: 'More $label',

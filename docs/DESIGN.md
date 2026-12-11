@@ -1,7 +1,7 @@
 ---
 title: "EconPlay — Technical Design (HLD, LLD & Class Diagrams)"
 subtitle: "Flutter Android app · v1.0 · 24 Oct 2026"
-author: "Sachin Kumar (mentor & lead developer) · Purvansh Gupta (game designer)"
+author: "Purvansh Gupta"
 ---
 
 # 1. Purpose of this document
@@ -1007,6 +1007,22 @@ Payoff matrix (₹ profit per round, me / them): High–High 60/60; Low–Low 30
 - Mode 1 (budget): **Q = A·L^α·K^(1−α)**, A = 10, α = 0.5; wage ₹100/worker, machine ₹200; budget ₹2,000. Optimum spends half on each → L = 10, K = 5, Q ≈ 70.7. Marginal product of labour **MPL = α·Q / L** shown as the player adds workers (diminishing returns).
 - Mode 2 (line): stations Cut → Assemble → Paint with rates 5, 3, 4 units/worker; 8 workers to assign; **throughput = min(station capacities)**. Insight highlights the bottleneck station.
 
+## 7.8 Optimized answer (play review)
+
+After every game the Results screen has a second tab, **Optimized answer**. It shows the best play for *the same luck the player had* (same weather, shocks, news), so the only difference is the decisions. Each game implements `review(history)` in `lib/games/<id>/domain/<id>_review.dart` and returns a `PlayReview`: optimality score, the best plan, a turn-by-turn comparison, tips and the lesson.
+
+**Optimality score = 100 × your score ÷ best score**, kept in 0–100 (shown to one decimal).
+
+| Game | How the best answer is found | Exact? |
+|---|---|---|
+| Island Choices | Search every split of the hours, day by day, with the player's night events; drop plans that run out; keep only plans not beaten on both food and water (same wood and shelter). Shelter is never built above the safe level. | Yes (checked against brute force in tests) |
+| Market Day | For each round, every price min–max in that round's market; keep the highest balance score. | Yes |
+| Startup Stall | For each day, the same weather/exam/luck (luck recovered from customers), every price, cups = customers. Default normal day: ₹35 × 28 cups → ₹360 (§7.3 test b). | Yes, given the recovered luck |
+| Two-Island Trade | No luck: every Specialise split and every trade, from the player's own Alone baseline. Worked example (§7.4) → gain 10 = optimal. | Yes |
+| Central Bank | Same shocks; start from Taylor rules and the player's rates, then improve one quarter at a time. Rate changes are limited to under 2% a quarter, like a real central bank. | Very good, not guaranteed |
+
+The latest review per game is saved on the phone (`ReviewRepository`, per player) and opened from the game's Home card ("See the optimized answer"). Signed-in players also upload `optimality` with each finished game (`game_sessions.optimality`).
+
 # 8. Data design
 
 ## 8.1 Entity–relationship diagram
@@ -1097,7 +1113,7 @@ Edge cases: n = 0 shows "Play a few games first"; n = 1 shows the value with SD 
 3. Each new public class/method has a short doc comment written for a beginner.
 4. Game numbers come from `assets/config/<game>.json`, not hard-coded.
 5. Tested on a real Android phone in portrait, with large system font.
-6. Sachin walks Purvansh through the new code in the Saturday session.
+6. The mentor walks Purvansh through the new code in the Saturday session.
 
 ## 9.3 Coding conventions
 
@@ -1111,7 +1127,7 @@ Edge cases: n = 0 shows "Play a few games first"; n = 1 shows the value with SD 
 ## 9.4 Build and release
 
 - Debug: `flutter run` on a USB-connected phone.
-- Release: create an upload keystore (kept outside the repo), configure `android/key.properties`, run `flutter build apk --release`, attach the APK to a GitHub Release.
+- Release: the upload keystore lives outside the repo (`~/econplay-upload-keystore.jks`, set up in `android/key.properties`). Build the Play bundle with `flutter build appbundle --release --dart-define-from-file=env.json`.
 - Version scheme `MAJOR.MINOR.PATCH+BUILD` in `pubspec.yaml`; bump MINOR for each new game.
 
 # 10. Risks and technical mitigations

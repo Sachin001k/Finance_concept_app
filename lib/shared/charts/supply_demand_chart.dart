@@ -254,7 +254,7 @@ class _LegendItem extends StatelessWidget {
       children: [
         CustomPaint(size: const Size(24, 12), painter: _SamplePainter(color, sample)),
         const SizedBox(width: 6),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
+        Flexible(child: Text(label, style: Theme.of(context).textTheme.labelSmall)),
       ],
     );
   }

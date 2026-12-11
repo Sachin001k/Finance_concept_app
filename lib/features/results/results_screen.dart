@@ -7,7 +7,9 @@ import '../../core/engine/chart_series.dart';
 import '../../core/engine/game_outcome.dart';
 import '../../core/rewards/reward_engine.dart';
 import '../../shared/application/game_controller.dart';
+import '../../shared/application/review_controller.dart';
 import '../../shared/application/rewards_controller.dart';
+import '../../shared/widgets/optimized_answer_view.dart';
 import '../../shared/widgets/reward_widgets.dart';
 import '../../shared/charts/econ_bar_chart.dart';
 import '../../shared/charts/econ_line_chart.dart';
@@ -45,67 +47,108 @@ class ResultsScreen extends ConsumerWidget {
     for (final s in game.chartsFor(state.history)) {
       groups.putIfAbsent(s.group, () => []).add(s);
     }
+    // The optimized answer was worked out when the game ended; if it is
+    // missing (e.g. saving failed), work it out now.
+    final saved = ref.watch(lastReviewProvider);
+    final review = saved?.sessionId == sessionId ? saved!.review : game.reviewFor(state.history);
 
-    return Scaffold(
-      appBar: AppBar(automaticallyImplyLeading: false, title: Text(game.info.title)),
-      body: Stack(
-        children: [
-          ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.3, end: 1),
-                duration: const Duration(milliseconds: 800),
-                curve: Curves.elasticOut,
-                builder: (context, v, child) => Transform.scale(scale: v, child: child),
-                child: Icon(won ? Icons.emoji_events : Icons.sentiment_dissatisfied, size: 72, color: color),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                won ? 'You won!' : 'Game over',
-                style: text.headlineMedium?.copyWith(color: color),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 4),
-              Text('Score ${outcome.score.round()}', style: text.titleLarge, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              Text(outcome.summary, style: text.bodyLarge, textAlign: TextAlign.center),
-              if (!won) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Every try teaches you something — have another go!',
-                  style: text.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
+    // Results is reached with `go`, so it is the only page on the stack:
+    // without this, Android's back button would close the app.
+    // Two tabs: what happened in your game, and the optimized answer.
+    return DefaultTabController(
+      length: 2,
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) context.go('/');
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            title: Text(game.info.title),
+            bottom: const TabBar(
+              tabs: [
+                Tab(icon: Icon(Icons.flag_outlined), text: 'Your game'),
+                Tab(icon: Icon(Icons.auto_awesome), text: 'Optimized answer'),
               ],
-              const SizedBox(height: 16),
-              if (rewardResult != null) ...[_RewardCard(result: rewardResult), const SizedBox(height: 16)],
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.lightbulb_outline),
-                  title: const Text('What this teaches'),
-                  subtitle: Text(outcome.learningLine),
-                ),
-              ),
-              for (final MapEntry(key: title, value: g) in groups.entries) ...[
-                const SizedBox(height: 24),
-                if (g.first.kind == ChartKind.bar)
-                  EconBarChart(series: g, title: title)
-                else
-                  EconLineChart(series: g, title: title),
-              ],
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: () => context.go('/game/$gameId/play'),
-                icon: const Icon(Icons.replay),
-                label: const Text('Play again'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(onPressed: () => context.go('/'), child: const Text('Back to games')),
-            ],
+            ),
           ),
-          if (won || (rewardResult?.leveledUpTo != null)) const Positioned.fill(child: ConfettiBurst(pieces: 60)),
-        ],
+          body: SafeArea(
+            top: false,
+            child: Stack(
+              children: [
+                TabBarView(
+                  children: [
+                    ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.3, end: 1),
+                          duration: const Duration(milliseconds: 800),
+                          curve: Curves.elasticOut,
+                          builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                          child: Icon(won ? Icons.emoji_events : Icons.sentiment_dissatisfied, size: 72, color: color),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          won ? 'You won!' : 'Game over',
+                          style: text.headlineMedium?.copyWith(color: color),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 4),
+                        Text('Score ${outcome.score.round()}', style: text.titleLarge, textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        Text(outcome.summary, style: text.bodyLarge, textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        // A teaser for the second tab: tap to open it.
+                        Builder(
+                          builder: (context) => OptimalityCard(
+                            review: review,
+                            onTap: () => DefaultTabController.of(context).animateTo(1),
+                          ),
+                        ),
+                        if (!won) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Every try teaches you something — have another go!',
+                            style: text.bodyMedium,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        if (rewardResult != null) ...[_RewardCard(result: rewardResult), const SizedBox(height: 16)],
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.lightbulb_outline),
+                            title: const Text('What this teaches'),
+                            subtitle: Text(outcome.learningLine),
+                          ),
+                        ),
+                        for (final MapEntry(key: title, value: g) in groups.entries) ...[
+                          const SizedBox(height: 24),
+                          if (g.first.kind == ChartKind.bar)
+                            EconBarChart(series: g, title: title)
+                          else
+                            EconLineChart(series: g, title: title),
+                        ],
+                        const SizedBox(height: 24),
+                        FilledButton.icon(
+                          onPressed: () => context.go('/game/$gameId/play'),
+                          icon: const Icon(Icons.replay),
+                          label: const Text('Play again'),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(onPressed: () => context.go('/'), child: const Text('Back to games')),
+                      ],
+                    ),
+                    OptimizedAnswerView(review: review),
+                  ],
+                ),
+                if (won || (rewardResult?.leveledUpTo != null)) const Positioned.fill(child: ConfettiBurst(pieces: 60)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

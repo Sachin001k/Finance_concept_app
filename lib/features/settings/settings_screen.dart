@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/engine/game_config.dart';
+import '../../shared/application/review_controller.dart';
 import '../../shared/application/rewards_controller.dart';
 
 /// Name, difficulty, reset data and about.
@@ -12,36 +13,27 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _editName(BuildContext context, WidgetRef ref) async {
     final settings = ref.read(settingsProvider);
-    final controller = TextEditingController(text: settings.playerName);
     final name = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Nickname'),
-        content: TextField(controller: controller, maxLength: 20, autofocus: true),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (_) => _NicknameDialog(initial: settings.playerName),
     );
-    controller.dispose();
     if (name != null && name.isNotEmpty) {
       await ref.read(settingsProvider.notifier).update(settings.copyWith(playerName: name));
     }
   }
 
   Future<void> _reset(BuildContext context, WidgetRef ref) async {
+    final signedIn = ref.read(accountProvider) != null;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.warning_amber),
         title: const Text('Delete all game history?'),
-        content: const Text(
-          'Every saved game, score, coin and badge on this phone will be deleted. '
-          'Export your data from Data Detective first if you want to keep it.',
+        content: Text(
+          signedIn
+              ? 'Every saved game, score, coin and badge will be deleted, on this phone and in your online backup. '
+                    'This cannot be undone.'
+              : 'Every saved game, score, coin and badge on this phone will be deleted. This cannot be undone.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
@@ -52,10 +44,43 @@ class SettingsScreen extends ConsumerWidget {
     if (ok != true) return;
     await ref.read(sessionRepositoryProvider).clearAll();
     await ref.read(walletProvider.notifier).reset();
+    await ref.read(savedReviewsProvider.notifier).clear();
     ref.invalidate(progressProvider);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Game history deleted')));
     }
+  }
+
+  /// Google Play requires apps with accounts to let players delete them.
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.delete_forever_outlined),
+        title: const Text('Delete your account?'),
+        content: const Text(
+          'Your account, coins, badges and game history will be deleted from the cloud and from this phone. '
+          'This cannot be undone.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete account'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final error = await ref.read(accountProvider.notifier).deleteAccount();
+    if (!context.mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your account was deleted.')));
+    context.go('/login');
   }
 
   Future<void> _logOut(BuildContext context, WidgetRef ref) async {
@@ -83,6 +108,7 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
           // Account: who is signed in, or an invitation for guests to sign up.
           if (user != null) ...[
@@ -97,19 +123,22 @@ class SettingsScreen extends ConsumerWidget {
               title: const Text('Log out'),
               onTap: () => _logOut(context, ref),
             ),
-          ] else
+            ListTile(
+              leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
+              title: Text('Delete account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              subtitle: const Text('Remove your account and its data for good'),
+              onTap: () => _deleteAccount(context, ref),
+            ),
+          ] else if (online) ...[
             ListTile(
               leading: const Icon(Icons.cloud_upload_outlined),
               title: const Text('Playing as a guest'),
-              subtitle: Text(
-                online
-                    ? 'Sign up or log in to back up your coins and join the leaderboard.'
-                    : 'Online accounts are off in this build.',
-              ),
-              trailing: online ? const Icon(Icons.chevron_right) : null,
-              onTap: online ? () => context.push('/login') : null,
+              subtitle: const Text('Sign up or log in to back up your coins and join the leaderboard.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/login'),
             ),
-          const Divider(),
+          ],
+          if (user != null || online) const Divider(),
           ListTile(
             leading: const Icon(Icons.person),
             title: const Text('Nickname'),
@@ -125,9 +154,7 @@ class SettingsScreen extends ConsumerWidget {
                 const Text('Difficulty (applies to new games)'),
                 const SizedBox(height: 8),
                 SegmentedButton<Difficulty>(
-                  segments: [
-                    for (final d in Difficulty.values) ButtonSegment(value: d, label: Text(d.label)),
-                  ],
+                  segments: [for (final d in Difficulty.values) ButtonSegment(value: d, label: Text(d.label))],
                   selected: {settings.difficulty},
                   onSelectionChanged: (s) =>
                       ref.read(settingsProvider.notifier).update(settings.copyWith(difficulty: s.first)),
@@ -149,8 +176,7 @@ class SettingsScreen extends ConsumerWidget {
             aboutBoxChildren: [
               Text(
                 'Economics learning games.\n'
-                'Game design: Purvansh Gupta\n'
-                'Mentor & lead developer: Sachin Kumar\n\n'
+                'Developed by Purvansh Gupta\n\n'
                 'Works offline. Guests\' data never leaves this phone. With an account, '
                 'your nickname, coins, badges and game scores are backed up to the cloud.',
               ),
@@ -158,6 +184,39 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Asks for a new nickname. It owns its text controller, so the controller is
+/// disposed only after the dialog has fully closed.
+class _NicknameDialog extends StatefulWidget {
+  const _NicknameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_NicknameDialog> createState() => _NicknameDialogState();
+}
+
+class _NicknameDialogState extends State<_NicknameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Nickname'),
+      content: TextField(controller: _controller, maxLength: 20, autofocus: true),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(context, _controller.text.trim()), child: const Text('Save')),
+      ],
     );
   }
 }

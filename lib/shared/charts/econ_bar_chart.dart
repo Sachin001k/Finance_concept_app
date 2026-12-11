@@ -80,7 +80,7 @@ class EconBarChart extends StatelessWidget {
                 children: [
                   Container(width: 12, height: 12, color: colors[i % colors.length]),
                   const SizedBox(width: 6),
-                  Text(series[i].label, style: text.labelSmall),
+                  Flexible(child: Text(series[i].label, style: text.labelSmall)),
                 ],
               ),
           ],

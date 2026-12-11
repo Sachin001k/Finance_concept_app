@@ -86,7 +86,7 @@ All other worked numbers in §7 were checked by hand and match the formulas: Isl
 
 ---
 
-## 4. One-time setup (Sachin, before S0a)
+## 4. One-time setup (mentor, before S0a)
 
 1. **Flutter:** installed (`/opt/homebrew/bin/flutter`). Run `flutter upgrade`, then `flutter doctor` and fix anything red.
 2. **Android toolchain:** `adb` is not on PATH yet. Install Android Studio (or the command-line tools), accept licences with `flutter doctor --android-licenses`, and create one emulator (a mid-range Pixel, portrait).
@@ -101,7 +101,7 @@ All other worked numbers in §7 were checked by hand and match the formulas: Isl
 The same loop every week:
 
 ```text
-Mon–Fri   Sachin (with Claude Code) builds the sprint on a branch: sprint/sN-<name>
+Mon–Fri   Mentor (with Claude Code) builds the sprint on a branch: sprint/sN-<name>
             1. Write the domain + unit tests first (pure Dart, numbers from DESIGN §7)
             2. Then the controller, then the screen
             3. flutter analyze && flutter test must be clean
@@ -147,7 +147,7 @@ Choices made where the design was silent:
 
 | # | Question | Who | Needed by |
 |---|---|---|---|
-| 1 | Agree to the new dates in section 2 | Sachin + Purvansh | 21 Nov |
-| 2 | ~~Allow dev dependency `sqflite_common_ffi` for DB tests~~ — added (dev only) | Sachin | done |
-| 3 | GitHub repo name. Android package id is currently `in.econplay.econplay`; change it before the first Play Store or release build if needed | Sachin | S0b |
+| 1 | Agree to the new dates in section 2 | Mentor + Purvansh | 21 Nov |
+| 2 | ~~Allow dev dependency `sqflite_common_ffi` for DB tests~~ — added (dev only) | Mentor | done |
+| 3 | GitHub repo name. Android package id is `in.purvansh.econplay` (changed 10 Dec 2026, before the first Play upload; it can never change after that) | Mentor | S0b |
 | 4 | App name, icon and colour theme | Purvansh | S1 |

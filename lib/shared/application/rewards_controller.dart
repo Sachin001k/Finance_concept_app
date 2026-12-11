@@ -8,6 +8,7 @@ import '../../core/rewards/wallet.dart';
 import '../../data/auth/auth_service.dart';
 import '../../data/cloud/cloud_sync.dart';
 import '../../data/repositories/rewards_repository.dart';
+import 'review_controller.dart';
 
 /// Turns a date into 'yyyy-mm-dd' (the format the daily bonus uses).
 String dayKey(DateTime d) =>
@@ -35,6 +36,19 @@ class AccountController extends Notifier<AppUser?> {
     final result = await ref.read(authServiceProvider).signUp(email: email, password: password, nickname: nickname);
     if (result.isOk) await _enter(result.user!);
     return result;
+  }
+
+  /// Deletes the account online, then forgets its coins on this phone and
+  /// goes back to the first screen. Returns an error message, or null if done.
+  Future<String?> deleteAccount() async {
+    final user = state;
+    if (user == null) return 'You are not logged in.';
+    final error = await ref.read(authServiceProvider).deleteAccount();
+    if (error != null) return error;
+    await ref.read(rewardsRepositoryProvider).clear(user.id);
+    await ref.read(reviewRepositoryProvider).clear(user.id);
+    await signOut();
+    return null;
   }
 
   Future<void> signOut() async {
@@ -120,6 +134,7 @@ class WalletController extends Notifier<Wallet> {
     required Difficulty difficulty,
     required int seed,
     required int turnsPlayed,
+    double? optimality,
   }) async {
     final result = _engine.forGame(wallet: state, gameId: gameId, outcome: outcome, difficulty: difficulty);
     ref.read(lastRewardProvider.notifier).set(sessionId, result);
@@ -140,6 +155,7 @@ class WalletController extends Notifier<Wallet> {
               score: outcome.score,
               turnsPlayed: turnsPlayed,
               coinsEarned: result.coinsEarned,
+              optimality: optimality,
               endedAt: DateTime.now(),
             ),
           );

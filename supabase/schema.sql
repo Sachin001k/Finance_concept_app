@@ -6,6 +6,7 @@
 --   profiles        one row per account: nickname, coins, XP, streak, badges
 --   game_sessions   one row per finished game (uploaded from the phone)
 --   get_leaderboard top players by XP, nicknames only
+--   delete_my_account lets a player delete their own account (Google Play rule)
 -- Row-level security (RLS) means each player can only read and change their
 -- own rows, even though the app ships with the public "anon" key.
 
@@ -88,6 +89,11 @@ create table if not exists public.game_sessions (
   created_at    timestamptz not null default now()
 );
 
+-- Added Dec 2026: how close to the best possible play the game was (0–100),
+-- from the "Optimized answer" tab. Safe to run on a table that already exists.
+alter table public.game_sessions add column if not exists optimality real
+  check (optimality is null or (optimality >= 0 and optimality <= 100));
+
 create index if not exists game_sessions_user_idx on public.game_sessions (user_id, game_id);
 
 alter table public.game_sessions enable row level security;
@@ -121,3 +127,17 @@ $$;
 
 revoke all on function public.get_leaderboard(integer) from public, anon;
 grant execute on function public.get_leaderboard(integer) to authenticated;
+
+-- ─────────────────────────── delete my account ───────────────────────────
+-- Google Play requires apps with accounts to let players delete them.
+-- The app calls this from Settings → Delete account. It deletes the signed-in
+-- player's login; their profile and game sessions are deleted with it
+-- (both tables use "on delete cascade"). A player can only delete THEMSELVES.
+create or replace function public.delete_my_account()
+returns void
+language sql security definer set search_path = '' as $$
+  delete from auth.users where id = auth.uid();
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

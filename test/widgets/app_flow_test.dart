@@ -11,6 +11,7 @@ import 'package:econplay/games/all_games.dart';
 import 'package:econplay/games/island_choices/domain/activity.dart';
 import 'package:econplay/games/island_choices/domain/island_action.dart';
 import 'package:econplay/shared/application/game_controller.dart';
+import 'package:econplay/shared/application/review_controller.dart';
 import 'package:econplay/shared/application/rewards_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -43,6 +44,15 @@ class FakeAuth implements AuthService {
 
   @override
   Future<String?> sendPasswordReset(String email) async => null;
+
+  bool deleted = false;
+
+  @override
+  Future<String?> deleteAccount() async {
+    deleted = true;
+    _user = null;
+    return null;
+  }
 }
 
 /// A pretend cloud that remembers what was uploaded.
@@ -103,12 +113,29 @@ void main() {
 
   const onboarded = {'player_name': 'Purvansh', 'onboarded': true, 'difficulty': 'normal'};
 
-  testWidgets('first launch: login screen → play as guest → nickname → home', (tester) async {
-    await launch(tester);
+  testWidgets('first launch without accounts: straight to nickname → home, no login or leaderboard', (tester) async {
+    final c = await launch(tester); // no Supabase keys
+
+    expect(find.text('Welcome back!'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Purvansh');
+    await tester.pump();
+    await tester.tap(find.text("Let's play"));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hi, Purvansh 👋'), findsOneWidget);
+    expect(find.text('Daily bonus ready!'), findsOneWidget);
+    expect(find.text('Leaderboard'), findsNothing);
+
+    // Account pages can't be opened when accounts are off.
+    c.read(routerProvider).go('/leaderboard');
+    await tester.pumpAndSettle();
+    expect(find.text('Hi, Purvansh 👋'), findsOneWidget);
+  });
+
+  testWidgets('first launch with accounts: login screen → play as guest → nickname', (tester) async {
+    await launch(tester, auth: FakeAuth());
 
     expect(find.text('Welcome back!'), findsOneWidget);
-    expect(find.text('Accounts are off in this build'), findsOneWidget); // no Supabase keys
-
     await tester.tap(find.text('Play as a guest'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Purvansh');
@@ -117,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hi, Purvansh 👋'), findsOneWidget);
-    expect(find.text('Daily bonus ready!'), findsOneWidget);
+    expect(find.text('Leaderboard'), findsOneWidget);
   });
 
   testWidgets('daily bonus pays once and starts a streak', (tester) async {
@@ -172,12 +199,79 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining(RegExp(r'^(You won!|Game over)$')), findsOneWidget);
     expect(find.text(' coins'), findsOneWidget); // the "+N coins" reward card
-    await tester.scrollUntilVisible(find.text('Play again'), 300);
+    // The "Your game" tab scrolls up and down (the tabs themselves swipe sideways).
+    final downList = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down);
+    await tester.scrollUntilVisible(find.text('Play again'), 300, scrollable: downList.first);
     expect(find.text('Play again'), findsOneWidget);
     final wallet = c.read(walletProvider);
     expect(wallet.gamesFinished, 1);
     expect(wallet.coins, greaterThanOrEqualTo(10)); // at least the finish coins
     expect(wallet.achievements, contains('first_game'));
+  });
+
+  testWidgets('after a game: the Optimized answer tab, then the answer again from Home', (tester) async {
+    final c = await launch(tester, prefs: onboarded);
+    // Before playing, Home offers no optimized answer.
+    expect(find.text('See the optimized answer'), findsNothing);
+
+    c.read(routerProvider).go('/game/island_choices/play');
+    for (var i = 0; i < 5 && c.read(gameControllerProvider) == null; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    const plan = AllocateHoursAction({Activity.fish: 3, Activity.collectWater: 2, Activity.gatherWood: 5});
+    for (var day = 0; day < 7 && !(c.read(gameControllerProvider)?.isOver ?? true); day++) {
+      await c.read(gameControllerProvider.notifier).submit(plan);
+    }
+    await settle(tester);
+
+    // The teaser card on "Your game" opens the second tab.
+    expect(find.text('Tap to see the optimized answer'), findsOneWidget);
+    await tester.tap(find.text('Optimized answer'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('How to improve'), findsOneWidget);
+    expect(c.read(lastReviewProvider)?.review.gameId, 'island_choices');
+
+    // Back on Home the card now offers the answer, and it opens.
+    c.read(routerProvider).go('/');
+    await settle(tester);
+    expect(find.textContaining('% optimal'), findsOneWidget);
+    await tester.tap(find.text('See the optimized answer'));
+    await settle(tester);
+    expect(find.text('Island Choices: optimized answer'), findsOneWidget);
+    expect(find.text('From your last game'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Android back on Results goes to Home instead of closing the app', (tester) async {
+    final c = await launch(tester, prefs: onboarded);
+    c.read(routerProvider).go('/game/island_choices/play');
+    for (var i = 0; i < 5 && c.read(gameControllerProvider) == null; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    const plan = AllocateHoursAction({Activity.fish: 3, Activity.collectWater: 2, Activity.gatherWood: 5});
+    for (var day = 0; day < 7 && !(c.read(gameControllerProvider)?.isOver ?? true); day++) {
+      await c.read(gameControllerProvider.notifier).submit(plan);
+    }
+    await settle(tester);
+    expect(find.textContaining(RegExp(r'^(You won!|Game over)$')), findsOneWidget);
+
+    final handled = await tester.binding.handlePopRoute(); // the phone's back button
+    await settle(tester);
+    expect(handled, isTrue, reason: 'the app handled back itself, so Android does not close it');
+    expect(find.text('Hi, Purvansh 👋'), findsOneWidget);
+  });
+
+  testWidgets('badges screen fits at very large system font', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final c = await launch(tester, prefs: onboarded);
+    c.read(routerProvider).go('/badges');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'no RenderFlex overflow');
+    expect(find.text('Rewards & badges'), findsOneWidget);
   });
 
   testWidgets('log in with an account keeps guest coins and syncs them to the cloud', (tester) async {
@@ -205,5 +299,25 @@ void main() {
     c.read(routerProvider).go('/');
     await tester.pumpAndSettle();
     expect(find.text('Welcome back!'), findsOneWidget);
+  });
+
+  testWidgets('a signed-in player can delete their account from Settings', (tester) async {
+    final auth = FakeAuth();
+    final c = await launch(tester, auth: auth, cloud: FakeCloud());
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'p@example.com');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'secret1');
+    await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
+
+    c.read(routerProvider).push('/settings');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete account'));
+    await tester.pumpAndSettle();
+
+    expect(auth.deleted, isTrue);
+    expect(c.read(accountProvider), isNull);
+    expect(find.text('Welcome back!'), findsOneWidget); // back on the login screen
   });
 }

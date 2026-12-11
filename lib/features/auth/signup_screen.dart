@@ -32,6 +32,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     super.dispose();
   }
 
+  /// Back to Log in: pop if we came from there, so the player keeps the pages
+  /// behind it (Settings, Home…) and isn't stranded on a lone Log in page.
+  void _backToLogin() => context.canPop() ? context.pop() : context.go('/login');
+
   Future<void> _signUp() async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -58,7 +62,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
         ),
       );
-      if (mounted) context.go('/login');
+      if (mounted) _backToLogin();
     } else {
       setState(() => _error = result.error);
     }
@@ -146,10 +150,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               label: const Text('Sign up'),
             ),
             const SizedBox(height: 8),
-            TextButton(
-              onPressed: _busy ? null : () => context.go('/login'),
-              child: const Text('Already have an account? Log in'),
-            ),
+            TextButton(onPressed: _busy ? null : _backToLogin, child: const Text('Already have an account? Log in')),
           ],
         ),
       ),

@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/engine/game_config.dart';
 import '../../core/registry/game_registry.dart';
 import '../../shared/application/game_controller.dart';
+import '../../shared/application/review_controller.dart';
 import '../../shared/application/rewards_controller.dart';
 
 /// Builds a game's play screen. Each game registers its builder in
@@ -46,8 +47,18 @@ class _GamePlayHostState extends ConsumerState<GamePlayHost> {
     if (mounted) setState(() => _ready = true);
   }
 
-  /// The game just ended: pay out coins (saved before we leave), then show Results.
+  /// The game just ended: work out the optimized answer, pay out coins (both
+  /// saved before we leave), then show Results.
   Future<void> _finish(ControllerState s) async {
+    double? optimality;
+    try {
+      final review = widget.entry.game.reviewFor(s.history);
+      optimality = review.optimality;
+      await ref.read(savedReviewsProvider.notifier).save(s.sessionId, review);
+    } catch (e) {
+      // The optimized answer is a bonus: never stop the player seeing results.
+      debugPrint('Could not work out the optimized answer: $e');
+    }
     try {
       await ref
           .read(walletProvider.notifier)
@@ -58,6 +69,7 @@ class _GamePlayHostState extends ConsumerState<GamePlayHost> {
             difficulty: _difficulty,
             seed: s.seed,
             turnsPlayed: s.history.length - 1,
+            optimality: optimality,
           );
     } catch (e) {
       // Rewards must never stop the player seeing their results.

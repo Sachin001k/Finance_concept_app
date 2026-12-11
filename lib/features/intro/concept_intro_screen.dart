@@ -90,7 +90,14 @@ class _ConceptIntroScreenState extends ConsumerState<ConceptIntroScreen> {
     super.dispose();
   }
 
-  void _start() => context.pushReplacement('/game/${widget.gameId}/play');
+  bool _starting = false;
+
+  /// Opens the game once, even if Skip / Start is tapped twice quickly.
+  void _start() {
+    if (_starting) return;
+    _starting = true;
+    context.pushReplacement('/game/${widget.gameId}/play');
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -6,6 +6,7 @@ import '../../../core/engine/game_config.dart';
 import '../../../core/engine/game_info.dart';
 import '../../../core/engine/game_outcome.dart';
 import '../../../core/engine/insight.dart';
+import '../../../core/engine/play_review.dart';
 import '../../../core/engine/turn_result.dart';
 import '../../../core/engine/validation_result.dart';
 import '../../../core/events/event_deck.dart';
@@ -16,6 +17,7 @@ import 'island_action.dart';
 import 'island_rules.dart';
 import 'island_state.dart';
 import 'opportunity_cost.dart';
+import 'island_review.dart';
 
 /// Game 1 — Island Choices: survive 7 days with only 10 hours a day.
 ///
@@ -67,9 +69,7 @@ class IslandChoicesGame extends EconGame<IslandState, IslandAction> {
           return const ValidationResult.invalid('Hours cannot be negative.');
         }
         if (action.total != r.hoursPerDay) {
-          return ValidationResult.invalid(
-            'Use exactly ${r.hoursPerDay} hours (you planned ${action.total}).',
-          );
+          return ValidationResult.invalid('Use exactly ${r.hoursPerDay} hours (you planned ${action.total}).');
         }
         final maxBuild = maxBuildHours(state, action.of(Activity.gatherWood));
         if (action.of(Activity.build) > maxBuild) {
@@ -103,8 +103,7 @@ class IslandChoicesGame extends EconGame<IslandState, IslandAction> {
         event: GameEvent(
           id: 'storm',
           title: 'Storm!',
-          description:
-              'Without a strong shelter, the storm ruined ${r.stormLoss} food and ${r.stormLoss} water.',
+          description: 'Without a strong shelter, the storm ruined ${r.stormLoss} food and ${r.stormLoss} water.',
           probability: r.stormProb,
         ),
         // A shelter of 3 or more keeps you safe, so the storm can't hurt you.
@@ -264,12 +263,14 @@ class IslandChoicesGame extends EconGame<IslandState, IslandAction> {
           id: key,
           label: label,
           group: 'Supplies',
-          points: [
-            for (var i = 0; i < history.length; i++) ChartPoint(i.toDouble(), pick(history[i]).toDouble()),
-          ],
+          points: [for (var i = 0; i < history.length; i++) ChartPoint(i.toDouble(), pick(history[i]).toDouble())],
         ),
     ];
   }
+
+  /// The "optimized answer" shown after the game (see [IslandReviewer]).
+  @override
+  PlayReview review(List<IslandState> history) => const IslandReviewer().review(history);
 
   @override
   Map<String, dynamic> toLog(IslandState s) => {

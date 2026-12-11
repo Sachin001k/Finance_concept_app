@@ -41,6 +41,11 @@ abstract class AuthService {
 
   /// Emails a "reset your password" link. Returns an error message, or null if sent.
   Future<String?> sendPasswordReset(String email);
+
+  /// Deletes the signed-in account and everything stored with it online
+  /// (Google Play requires apps with accounts to offer this).
+  /// Returns an error message, or null when the account is gone.
+  Future<String?> deleteAccount();
 }
 
 /// Used when Supabase isn't configured: every account action politely fails.
@@ -68,6 +73,9 @@ class OfflineAuthService implements AuthService {
 
   @override
   Future<String?> sendPasswordReset(String email) async => _message;
+
+  @override
+  Future<String?> deleteAccount() async => _message;
 }
 
 /// The real thing: email + password accounts stored by Supabase Auth.
@@ -138,5 +146,21 @@ class SupabaseAuthService implements AuthService {
     } catch (_) {
       return 'Could not reach the server.';
     }
+  }
+
+  /// Calls the `delete_my_account` database function (see `supabase/schema.sql`).
+  /// It deletes the login; the profile and game history go with it
+  /// ("on delete cascade"). Then we sign out on this phone.
+  @override
+  Future<String?> deleteAccount() async {
+    try {
+      await _client.rpc('delete_my_account');
+    } on PostgrestException catch (e) {
+      return 'Could not delete the account: ${e.message}';
+    } catch (_) {
+      return 'Could not reach the server. Check your internet and try again.';
+    }
+    await signOut();
+    return null;
   }
 }

@@ -59,7 +59,7 @@ class LeaderboardScreen extends ConsumerWidget {
                   : RefreshIndicator(
                       onRefresh: () => ref.refresh(leaderboardProvider.future),
                       child: ListView.separated(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
                         itemCount: list.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, i) {

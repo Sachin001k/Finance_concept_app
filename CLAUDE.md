@@ -23,7 +23,8 @@ The code is read by a student (Purvansh), so write simple, well-commented code: 
 
 ## Adding a game (checklist)
 1. `lib/games/<id>/domain/`: the state, a sealed action, and `<Name>Game extends EconGame<S, A>`.
-2. `test/games/<id>/`: the DESIGN §7 test cases.
+   Also `<id>_review.dart`: the "optimized answer" (`review(history)` → `PlayReview`, DESIGN §7.8).
+2. `test/games/<id>/`: the DESIGN §7 test cases, plus a review test (best score ≥ yours).
 3. `assets/config/<id>.json`: `base`, `difficulty`, `events`.
 4. `lib/games/<id>/presentation/<id>_screen.dart`: wrapped in `GameScaffold`; call `ref.read(gameControllerProvider.notifier).submit(action)`.
 5. Register it in `lib/games/all_games.dart` and in `playScreens` in `lib/app/router.dart`.

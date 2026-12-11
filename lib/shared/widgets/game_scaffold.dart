@@ -40,13 +40,25 @@ class GameScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(gameControllerProvider.select((s) => s?.error), (_, error) {
-      if (error == null) return;
+    void showError(String error) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(error)));
       ref.read(gameControllerProvider.notifier).clearError();
+    }
+
+    ref.listen(gameControllerProvider.select((s) => s?.error), (_, error) {
+      if (error != null) showError(error);
     });
+    // An error set while the game was still starting (before this screen was
+    // built) is shown once, right after the first frame.
+    if (ref.read(gameControllerProvider)?.error != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        final error = ref.read(gameControllerProvider)?.error;
+        if (error != null) showError(error);
+      });
+    }
 
     return PopScope(
       canPop: false,

@@ -17,9 +17,11 @@ import 'data/auth/auth_service.dart';
 import 'data/cloud/cloud_sync.dart';
 import 'data/db/app_database.dart';
 import 'data/repositories/memory_session_repository.dart';
+import 'data/repositories/review_repository.dart';
 import 'data/repositories/rewards_repository.dart';
 import 'data/repositories/session_repository.dart';
 import 'data/repositories/settings_repository.dart';
+import 'shared/application/review_controller.dart';
 import 'shared/application/rewards_controller.dart';
 
 /// App start: open storage, connect accounts (if set up), tidy up interrupted
@@ -59,6 +61,7 @@ Future<void> main() async {
       sessionRepositoryProvider.overrideWithValue(sessions),
       settingsRepositoryProvider.overrideWithValue(SettingsRepository(prefs)),
       rewardsRepositoryProvider.overrideWithValue(RewardsRepository(prefs)),
+      reviewRepositoryProvider.overrideWithValue(ReviewRepository(prefs)),
       authServiceProvider.overrideWithValue(auth),
       cloudSyncProvider.overrideWithValue(cloud),
       rewardRulesProvider.overrideWithValue(RewardRules.fromConfig(rewardsConfig)),

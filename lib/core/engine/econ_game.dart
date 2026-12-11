@@ -4,6 +4,7 @@ import 'game_config.dart';
 import 'game_info.dart';
 import 'game_outcome.dart';
 import 'game_state.dart';
+import 'play_review.dart';
 import 'turn_result.dart';
 import 'validation_result.dart';
 
@@ -40,6 +41,15 @@ abstract class EconGame<S extends GameState, A extends PlayerAction> {
   /// type it expects. (Passing a `List<GameState>` straight to [charts] would
   /// crash with a type error.)
   List<ChartSeries> chartsFor(List<GameState> history) => charts(history.cast<S>());
+
+  /// The "optimized answer" for a finished game: the player's moves next to
+  /// the best possible moves with the same luck, an optimality score and tips.
+  /// [history] is every state of the game, from the start to the end.
+  PlayReview review(List<S> history);
+
+  /// Same as [review], for shared code that only knows plain [GameState]s
+  /// (see [chartsFor] for why the cast is needed).
+  PlayReview reviewFor(List<GameState> history) => review(history.cast<S>());
 
   /// What gets stored in the `turns.state_json` column.
   Map<String, dynamic> toLog(S state);

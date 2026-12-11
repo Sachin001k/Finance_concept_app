@@ -17,6 +17,7 @@ class SessionUpload {
     required this.turnsPlayed,
     required this.coinsEarned,
     required this.endedAt,
+    this.optimality,
   });
 
   final String sessionId;
@@ -28,6 +29,9 @@ class SessionUpload {
   final int turnsPlayed;
   final int coinsEarned;
   final DateTime endedAt;
+
+  /// How close to the best possible play the game was, 0–100 (null if unknown).
+  final double? optimality;
 }
 
 /// One row of the leaderboard.
@@ -126,21 +130,29 @@ class SupabaseCloudSync implements CloudSync {
 
   @override
   Future<void> pushSession(String userId, SessionUpload s) async {
+    final row = {
+      'id': s.sessionId,
+      'user_id': userId,
+      'game_id': s.gameId,
+      'difficulty': s.difficulty.name,
+      'seed': s.seed,
+      'outcome': s.outcome.name,
+      'score': s.score,
+      'turns_played': s.turnsPlayed,
+      'coins_earned': s.coinsEarned,
+      'ended_at': s.endedAt.toUtc().toIso8601String(),
+    };
     try {
-      await _client.from('game_sessions').upsert({
-        'id': s.sessionId,
-        'user_id': userId,
-        'game_id': s.gameId,
-        'difficulty': s.difficulty.name,
-        'seed': s.seed,
-        'outcome': s.outcome.name,
-        'score': s.score,
-        'turns_played': s.turnsPlayed,
-        'coins_earned': s.coinsEarned,
-        'ended_at': s.endedAt.toUtc().toIso8601String(),
-      });
+      await _client.from('game_sessions').upsert({...row, 'optimality': s.optimality});
     } catch (e) {
-      debugPrint('CloudSync.pushSession failed: $e');
+      // An older database without the `optimality` column (schema.sql not
+      // re-run yet): still save the game without it.
+      debugPrint('CloudSync.pushSession with optimality failed, retrying without: $e');
+      try {
+        await _client.from('game_sessions').upsert(row);
+      } catch (e) {
+        debugPrint('CloudSync.pushSession failed: $e');
+      }
     }
   }
 

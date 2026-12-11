@@ -12,7 +12,7 @@ import '../data/repositories/settings_repository.dart';
 import '../games/all_games.dart';
 
 /// Version saved with every session (keep in step with pubspec.yaml).
-const String kAppVersion = '0.1.0';
+const String kAppVersion = '1.0.0';
 
 // The two providers below are filled in by main.dart once the database and
 // settings storage are open (see `overrides` there). Tests fill them with

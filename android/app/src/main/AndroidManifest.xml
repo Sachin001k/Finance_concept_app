@@ -2,7 +2,7 @@
     <!-- Needed for online accounts (Supabase). Offline play works without a connection. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="econplay"
+        android:label="EconPlay"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -46,3 +46,11 @@ app.*.map.json
 
 # Supabase keys for local builds (copy env.example.json)
 env.json
+
+# Play Store upload key (never commit; keep a backup somewhere safe)
+android/key.properties
+*.jks
+*.keystore
+
+# Supabase CLI scratch files
+supabase/.temp/
