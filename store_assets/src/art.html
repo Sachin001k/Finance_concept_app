@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!--
+  EconPlay artwork, drawn with the same logo as the app (Material icon
+  "auto_graph" on the theme teal #0F766E, see lib/features/auth/auth_widgets.dart).
+  make_assets.sh opens this page in headless Chrome as art.html?kind=<kind>&size=<px>
+  and saves a screenshot of it as a PNG.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'MI'; src: url('MaterialIcons-Regular.otf'); }
+  @font-face { font-family: 'Roboto'; src: url('Roboto-Regular.ttf'); font-weight: 400; }
+  @font-face { font-family: 'Roboto'; src: url('Roboto-Medium.ttf'); font-weight: 500; }
+  @font-face { font-family: 'Roboto'; src: url('Roboto-Black.ttf'); font-weight: 900; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  .glyph { font-family: 'MI'; color: #fff; line-height: 1; display: block; }
+  .center { display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const kind = q.get('kind');            // icon | foreground | legacy | feature
+  const size = Number(q.get('size') || 512);
+  const teal = '#0F766E', tealDark = '#0B5A54', amber = '#F59E0B';
+  const LOGO = '';                   // Icons.auto_graph in Flutter's MaterialIcons font
+  const root = document.getElementById('root');
+
+  if (kind === 'icon') {
+    // Play Store icon: full square, Google Play rounds the corners itself.
+    root.innerHTML = `<div class="center" style="width:${size}px;height:${size}px;background:${teal}">
+      <span class="glyph" style="font-size:${size * 0.66}px">${LOGO}</span></div>`;
+  } else if (kind === 'foreground') {
+    // Android adaptive-icon foreground: 108dp canvas, logo inside the 66dp safe circle.
+    root.innerHTML = `<div class="center" style="width:${size}px;height:${size}px">
+      <span class="glyph" style="font-size:${size * 0.5}px">${LOGO}</span></div>`;
+  } else if (kind === 'legacy') {
+    // Old Android (before 8.0) launcher icon: rounded square, transparent corners.
+    root.innerHTML = `<div class="center" style="width:${size}px;height:${size}px">
+      <div class="center" style="width:${size * 0.92}px;height:${size * 0.92}px;border-radius:${size * 0.2}px;background:${teal}">
+      <span class="glyph" style="font-size:${size * 0.6}px">${LOGO}</span></div></div>`;
+  } else if (kind === 'feature') {
+    // Feature graphic: 1024 x 500, shown at the top of the Play Store page.
+    root.innerHTML = `
+    <div style="width:1024px;height:500px;background:linear-gradient(135deg, ${teal} 0%, ${tealDark} 100%);
+                position:relative;font-family:Roboto;color:#fff;overflow:hidden">
+      <div style="position:absolute;right:-80px;top:-60px;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.06)"></div>
+      <div style="position:absolute;right:-60px;bottom:-170px;width:320px;height:320px;border-radius:50%;background:rgba(245,158,11,.18)"></div>
+      <div class="center" style="position:absolute;left:72px;top:150px;width:200px;height:200px;border-radius:44px;background:rgba(255,255,255,.14)">
+        <span class="glyph" style="font-size:150px">${LOGO}</span>
+      </div>
+      <div style="position:absolute;left:316px;top:128px;right:48px">
+        <div style="font-weight:900;font-size:92px;letter-spacing:-1px;line-height:1">EconPlay</div>
+        <div style="font-weight:500;font-size:40px;margin-top:14px">Learn economics by playing</div>
+        <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap">
+          ${['Scarcity', 'Markets', 'Profit', 'Trade', 'Interest rates'].map(t =>
+            `<span style="font-weight:500;font-size:22px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.16)">${t}</span>`).join('')}
+        </div>
+      </div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:10px;background:${amber}"></div>
+    </div>`;
+  }
+</script>
+</body>
+</html>
