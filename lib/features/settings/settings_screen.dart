@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -31,8 +32,11 @@ class SettingsScreen extends ConsumerWidget {
         title: const Text('Delete all game history?'),
         content: Text(
           signedIn
-              ? 'Every saved game, score, coin and badge will be deleted, on this phone and in your online backup. '
-                    'This cannot be undone.'
+              // Only the phone's game history is deleted; coins and badges are reset
+              // here and online. Games already uploaded stay until the account is deleted.
+              ? 'Every saved game and score on this phone will be deleted, and your coins and badges '
+                    'will be reset (here and in your online backup). Games already backed up online stay '
+                    'in your account; to remove them, use Delete account. This cannot be undone.'
               : 'Every saved game, score, coin and badge on this phone will be deleted. This cannot be undone.',
         ),
         actions: [
@@ -81,6 +85,52 @@ class SettingsScreen extends ConsumerWidget {
     }
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your account was deleted.')));
     context.go('/login');
+  }
+
+  /// Google Play requires a privacy policy link inside the app. We show a short
+  /// summary and the full policy's web address, with a button to copy it
+  /// (opening a browser would need an extra package).
+  Future<void> _showPrivacyPolicy(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.privacy_tip_outlined),
+        title: const Text('Privacy policy'),
+        content: const SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '• Guests: nothing leaves this phone.\n'
+                '• With an account: we store your email, nickname, coins, badges and game scores '
+                '(with Supabase) to back them up and show the leaderboard.\n'
+                '• No ads, no tracking, and we never sell your data.\n'
+                '• Delete your account any time in Settings → Delete account.\n\n'
+                'Read the full policy at:',
+              ),
+              SizedBox(height: 8),
+              // Selectable so the player can long-press and copy it too.
+              SelectableText(kPrivacyPolicyUrl, style: TextStyle(fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(const ClipboardData(text: kPrivacyPolicyUrl));
+              if (!context.mounted) return;
+              Navigator.pop(context);
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('Link copied. Paste it into your browser.')));
+            },
+            child: const Text('Copy link'),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        ],
+      ),
+    );
   }
 
   Future<void> _logOut(BuildContext context, WidgetRef ref) async {
@@ -168,6 +218,13 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Reset game data'),
             subtitle: const Text('Delete all saved games and scores'),
             onTap: () => _reset(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('Privacy policy'),
+            subtitle: const Text('What we collect and how to delete it'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showPrivacyPolicy(context),
           ),
           const AboutListTile(
             icon: Icon(Icons.info_outline),

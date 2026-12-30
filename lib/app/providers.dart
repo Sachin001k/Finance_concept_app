@@ -14,6 +14,10 @@ import '../games/all_games.dart';
 /// Version saved with every session (keep in step with pubspec.yaml).
 const String kAppVersion = '1.0.0';
 
+/// The public privacy policy (hosted on TermsFeed). Google Play requires the
+/// same link on the store listing and inside the app (Settings → Privacy policy).
+const String kPrivacyPolicyUrl = 'https://www.termsfeed.com/live/6db6d12c-1d7d-4467-98b2-81265cd1e0e3';
+
 // The two providers below are filled in by main.dart once the database and
 // settings storage are open (see `overrides` there). Tests fill them with
 // in-memory versions.

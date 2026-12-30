@@ -320,4 +320,23 @@ void main() {
     expect(c.read(accountProvider), isNull);
     expect(find.text('Welcome back!'), findsOneWidget); // back on the login screen
   });
+
+  // Google Play requires a privacy policy link inside the app.
+  testWidgets('Settings shows the privacy policy link', (tester) async {
+    final c = await launch(tester, auth: FakeAuth(), cloud: FakeCloud());
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'p@example.com');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'secret1');
+    await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
+    c.read(routerProvider).push('/settings');
+    await tester.pumpAndSettle();
+
+    // The row is near the bottom of the Settings list, so scroll to it.
+    await tester.scrollUntilVisible(find.text('Privacy policy'), 100, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Privacy policy'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(kPrivacyPolicyUrl), findsOneWidget);
+    expect(find.text('Copy link'), findsOneWidget);
+  });
 }
